@@ -6,8 +6,20 @@ header('Content-Type: application/json');
 $data = json_decode(file_get_contents('php://input'), true);
 
 try {
+    if (empty($_SESSION['student_application_id'])) {
+        http_response_code(401);
+        echo json_encode(['success' => false, 'message' => 'Not authenticated']);
+        exit();
+    }
     $session_id = $data['session_id'];
-    $student_id = $data['student_id'];
+    $student_id = $_SESSION['student_application_id'];
+    $owner_stmt = $pdo->prepare("SELECT id FROM exam_sessions WHERE id = ? AND student_id = ?");
+    $owner_stmt->execute([$session_id, $student_id]);
+    if (!$owner_stmt->fetch()) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'message' => 'Forbidden']);
+        exit();
+    }
     $answers = $data['answers'];
     $tab_switches = $data['tab_switches'] ?? 0;
     $copy_attempts = $data['copy_attempts'] ?? 0;
